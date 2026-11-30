@@ -34,7 +34,7 @@ export default function PollEngagement({pollId,session,onAuth}){
   if(!session){onAuth();return;}
   const body=(parentId?replyDraft:draft).trim();if(!body)return;
   setBusy(true);setNotice("");
-  const {error}=await supabase.from("comments").insert({poll_id:pollId,user_id:session.user.id,body,parent_comment_id:parentId});
+  const {error}=await supabase.rpc("add_poll_comment",{p_poll_id:pollId,p_body:body,p_parent_comment_id:parentId});
   setBusy(false);if(error){setNotice(error.message);return;}
   if(parentId){setReplyDraft("");setReplyTo(null);}else setDraft("");
   await Promise.all([loadComments(),loadCounts()]);
