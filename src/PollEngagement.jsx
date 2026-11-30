@@ -46,16 +46,18 @@ export default function PollEngagement({pollId,session,onAuth,openRequest}){
   if(error){setNotice(error.message);return;}await Promise.all([loadComments(),loadCounts()]);
  }
  const roots=comments.filter(c=>!c.parent_comment_id);
- function commentRow(c,isReply=false){
+ function commentRow(c,depth=0){
   const person=profiles[c.user_id]||{};
-  return <div id={"comment-"+c.id} className={isReply?"eng-comment eng-reply":"eng-comment"} key={c.id}>
-   <div className="eng-comment-main"><b>{person.display_name||"FOMO Member"}</b><p>{c.body}</p></div>
+  const handle=person.username||("user"+String(c.user_id||"").replace(/-/g,"").slice(0,8));
+  const children=comments.filter(r=>r.parent_comment_id===c.id);
+  return <div id={"comment-"+c.id} className={depth?"eng-comment eng-reply":"eng-comment"} key={c.id} style={{"--reply-depth":Math.min(depth,5)}}>
+   <div className="eng-comment-main"><div className="eng-comment-author"><b>{person.display_name||"FOMO Member"}</b><span>@{handle}</span></div><p>{c.body}</p></div>
    <div className="eng-comment-actions">
-    {!isReply&&<button onClick={()=>{setReplyTo(replyTo===c.id?null:c.id);setReplyDraft("");}}>Reply</button>}
+    <button onClick={()=>{setReplyTo(replyTo===c.id?null:c.id);setReplyDraft(replyTo===c.id?"":("@"+handle+" "));}}>Reply</button>
     {session?.user?.id===c.user_id&&<button onClick={()=>deleteComment(c.id)}>Delete</button>}
    </div>
-   {replyTo===c.id&&!isReply&&<div className="eng-reply-form"><input value={replyDraft} maxLength={500} onChange={e=>setReplyDraft(e.target.value)} placeholder="Write a reply…"/><button disabled={busy||!replyDraft.trim()} onClick={()=>addComment(c.id)}>Send</button></div>}
-   {comments.filter(r=>r.parent_comment_id===c.id).map(r=>commentRow(r,true))}
+   {replyTo===c.id&&<div className="eng-reply-form"><input value={replyDraft} maxLength={500} onChange={e=>setReplyDraft(e.target.value)} placeholder={"Reply to @"+handle+"…"} /><button disabled={busy||!replyDraft.trim()} onClick={()=>addComment(c.id)}>Send</button></div>}
+   {children.map(r=>commentRow(r,depth+1))}
   </div>;
  }
  return <section className="poll-engagement">
@@ -64,7 +66,7 @@ export default function PollEngagement({pollId,session,onAuth,openRequest}){
    <button onClick={()=>setExpanded(v=>!v)}>◯ {commentCount} {commentCount===1?"Comment":"Comments"}</button>
   </div>
   {expanded&&<div className="eng-comments">
-   <div className="eng-comment-list">{roots.length?roots.map(c=>commentRow(c)): <span className="eng-muted">No comments yet. Start the conversation.</span>}</div>
+   <div className="eng-comment-list">{roots.length?roots.map(c=>commentRow(c,0)): <span className="eng-muted">No comments yet. Start the conversation.</span>}</div>
    <div className="eng-compose"><input value={draft} maxLength={500} onChange={e=>setDraft(e.target.value)} placeholder="Add a comment…"/><button disabled={busy||!draft.trim()} onClick={()=>addComment()}>Post</button></div>
   </div>}
   {notice&&<div className="eng-notice">{notice}</div>}
