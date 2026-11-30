@@ -139,3 +139,18 @@ $$;
 
 revoke all on function public.get_my_notification_count() from public;
 grant execute on function public.get_my_notification_count() to authenticated;
+
+-- Enable realtime delivery for the notification unread badge.
+do $$
+begin
+  if not exists (
+    select 1
+    from pg_publication_tables
+    where pubname = 'supabase_realtime'
+      and schemaname = 'public'
+      and tablename = 'notifications'
+  ) then
+    alter publication supabase_realtime add table public.notifications;
+  end if;
+end;
+$$;
