@@ -10,9 +10,14 @@ export default function ProfilePanel({session,onClose,onLogout,onViewProfile}){
  const [loading,setLoading]=useState(true);
  const [saving,setSaving]=useState(false);
  const [message,setMessage]=useState("");
- const [file,setFile]=useState(null);\n const [previewUrl,setPreviewUrl]=useState("");\n const [cropZoom,setCropZoom]=useState(1);\n const [cropX,setCropX]=useState(0);\n const [cropY,setCropY]=useState(0);
+ const [file,setFile]=useState(null);
+ const [previewUrl,setPreviewUrl]=useState("");
+ const [cropZoom,setCropZoom]=useState(1);
+ const [cropX,setCropX]=useState(0);
+ const [cropY,setCropY]=useState(0);
 
- useEffect(()=>{loadProfile();},[session.user.id]);\n useEffect(()=>{if(!file){setPreviewUrl("");return;}const reader=new FileReader();reader.onload=()=>setPreviewUrl(String(reader.result||""));reader.readAsDataURL(file);return()=>reader.abort();},[file]);
+ useEffect(()=>{loadProfile();},[session.user.id]);
+ useEffect(()=>{if(!file){setPreviewUrl("");return;}const reader=new FileReader();reader.onload=()=>setPreviewUrl(String(reader.result||""));reader.readAsDataURL(file);return()=>reader.abort();},[file]);
  async function loadProfile(){
   setLoading(true);
   const {data,error}=await supabase.from("profiles").select("display_name,username,bio,avatar_url").eq("id",session.user.id).single();
