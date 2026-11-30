@@ -98,3 +98,8 @@
 .eng-comment-actions .eng-reply-action{display:inline-flex!important;visibility:visible!important;color:#a3e635!important;cursor:pointer}
 .eng-comment-handle{display:inline-block!important;color:#a3e635!important;font-size:10px!important;opacity:1!important}
 .eng-comment .eng-comment{margin-top:8px}
+
+/* Comment and nested reply likes */
+.eng-comment-actions .eng-comment-like,.eng-comment-actions .eng-comment-liked{display:inline-flex!important;align-items:center;gap:3px;color:#9298a3!important;cursor:pointer}
+.eng-comment-actions .eng-comment-liked{color:#a3e635!important}
+.eng-comment-actions button:disabled{opacity:.55;cursor:wait}
