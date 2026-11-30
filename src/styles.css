@@ -121,3 +121,21 @@
 .poll-media-choices{display:flex;flex-wrap:wrap;gap:8px}
 .poll-media-choices .poll-media-picker{flex:1 1 135px;min-width:0}
 .poll-media-picker input[type=file]{display:none!important}
+
+
+/* FOMO floating 3D navigation dock */
+.fomo-dock{position:fixed;z-index:4;left:50%;bottom:22px;transform:translateX(-50%);display:flex;align-items:center;justify-content:space-around;gap:clamp(10px,2.4vw,28px);width:min(430px,calc(100vw - 34px));padding:10px 18px 9px;background:linear-gradient(145deg,rgba(42,47,57,.92),rgba(19,22,29,.94));border:1px solid rgba(255,255,255,.16);border-radius:25px;box-shadow:0 18px 48px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.13),0 0 34px rgba(163,230,53,.08);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}
+.dock-item{position:relative;display:grid;justify-items:center;gap:3px;min-width:48px;padding:4px 5px;background:transparent;border:0;color:#9ca3af;transition:transform .22s ease,color .22s ease}
+.dock-item:hover{color:#d9f99d;transform:translateY(-3px)}
+.dock-symbol{position:relative;font-size:23px;line-height:25px;text-shadow:0 2px 8px #0008}
+.dock-item small,.dock-create small{font-size:9px;letter-spacing:.45px;font-weight:700}
+.dock-dot{position:absolute;right:-3px;top:0;width:7px;height:7px;border-radius:50%;background:#a3e635;box-shadow:0 0 10px #a3e635}
+.dock-create{position:relative;display:grid;justify-items:center;gap:2px;margin-top:-31px;padding:0 7px 3px;border:0;background:transparent;color:#d9f99d;transition:transform .25s ease}
+.dock-create-core{position:relative;display:grid;place-items:center;width:60px;height:60px;border-radius:21px;color:#17200d;font-size:36px;font-weight:500;line-height:1;background:linear-gradient(145deg,#e5ffad 0%,#a3e635 48%,#6caa19 100%);border:1px solid rgba(255,255,255,.58);box-shadow:0 9px 0 #527f16,0 13px 22px rgba(0,0,0,.48),inset 0 3px 5px rgba(255,255,255,.7),inset 0 -5px 9px rgba(54,91,8,.28);transform:perspective(180px) rotateX(8deg);transition:transform .25s ease,box-shadow .25s ease}
+.dock-create-core:before{content:"";position:absolute;inset:5px;border-radius:16px;border:1px solid rgba(255,255,255,.38);pointer-events:none}
+.dock-create:hover{transform:translateY(-4px)}
+.dock-create:hover .dock-create-core{transform:perspective(180px) rotateX(0) scale(1.06);box-shadow:0 5px 0 #527f16,0 18px 28px rgba(163,230,53,.24),inset 0 3px 5px rgba(255,255,255,.75)}
+.dock-create:active .dock-create-core{transform:perspective(180px) translateY(5px) scale(.97);box-shadow:0 3px 0 #527f16,inset 0 2px 6px rgba(0,0,0,.2)}
+.shell{padding-bottom:112px}
+@media(max-width:700px){.fomo-dock{bottom:max(12px,env(safe-area-inset-bottom));padding:9px 13px 8px;border-radius:22px}.dock-create-core{width:58px;height:58px}.shell{padding-bottom:118px}}
+@media(prefers-reduced-motion:reduce){.dock-item,.dock-create,.dock-create-core{transition:none}}
