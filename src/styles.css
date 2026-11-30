@@ -91,3 +91,10 @@
 .eng-reply{border-left:2px solid #a3e63555;border-radius:0 8px 8px 0}
 .eng-comment .eng-comment{margin-top:8px}
 .eng-comment-actions button{color:#a3e635}
+
+/* Nested reply controls and handles */
+.eng-comment{margin-left:min(50px,calc(var(--reply-depth,0) * 10px))}
+.eng-comment-actions{display:flex!important;visibility:visible!important;opacity:1!important;gap:14px;position:relative;z-index:1}
+.eng-comment-actions .eng-reply-action{display:inline-flex!important;visibility:visible!important;color:#a3e635!important;cursor:pointer}
+.eng-comment-handle{display:inline-block!important;color:#a3e635!important;font-size:10px!important;opacity:1!important}
+.eng-comment .eng-comment{margin-top:8px}
