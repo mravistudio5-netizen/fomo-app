@@ -18,6 +18,7 @@ export default function App(){
  const [lang,setLang]=useState("en"),t=strings[lang];
  const [polls,setPolls]=useState(()=>isSupabaseConfigured?[]:getPolls(seed)),[category,setCategory]=useState("all");
  const [feedLoading,setFeedLoading]=useState(isSupabaseConfigured);
+ const [publicProfileId,setPublicProfileId]=useState(null);
  const [session,setSession]=useState(null),[authOpen,setAuthOpen]=useState(false),[authMode,setAuthMode]=useState("login"),[profileOpen,setProfileOpen]=useState(false);
  const [showCreate,setShowCreate]=useState(false),[question,setQuestion]=useState(""),[a,setA]=useState(""),[b,setB]=useState(""),[pollCategory,setPollCategory]=useState("lifestyle");
  const [email,setEmail]=useState(""),[password,setPassword]=useState(""),[busy,setBusy]=useState(false),[notice,setNotice]=useState(""),[pendingConfirmation,setPendingConfirmation]=useState(false);
