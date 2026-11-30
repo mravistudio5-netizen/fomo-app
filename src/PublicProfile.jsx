@@ -1,7 +1,7 @@
 import React,{useEffect,useState} from "react";
 import {supabase} from "./supabase.js";
 
-export default function PublicProfile({userId,session,onClose,onAuth}){
+export default function PublicProfile({userId,session,onClose,onAuth,onNavigate}){
  const [profile,setProfile]=useState(null),[followers,setFollowers]=useState(0),[following,setFollowing]=useState(0);
  const [isFollowing,setIsFollowing]=useState(false),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[message,setMessage]=useState("");
  const [listType,setListType]=useState(null),[people,setPeople]=useState([]),[listLoading,setListLoading]=useState(false);
@@ -57,6 +57,6 @@ export default function PublicProfile({userId,session,onClose,onAuth}){
    </>}
    {message&&<div className="notice">{message}</div>}
   </section>
-  {listType&&<div className="backdrop" onMouseDown={e=>e.target===e.currentTarget&&setListType(null)}><section className="modal people-modal"><button className="close" onClick={()=>setListType(null)}>×</button><h2>{listType==="followers"?"Followers":"Following"}</h2>{listLoading?<div className="empty">Loading…</div>:people.length===0?<div className="empty">No {listType} yet.</div>:people.map(person=><button className="person-row" key={person.id} onClick={()=>{setListType(null);onClose();window.location.hash="/u/"+person.id;window.dispatchEvent(new HashChangeEvent("hashchange"));}}>{person.avatar_url?<img src={person.avatar_url} alt=""/>:<span className="person-initial">{(person.display_name||"F").slice(0,1).toUpperCase()}</span>}<span><b>{person.display_name}</b><small>@{person.username||"member"}</small></span></button>)}</section></div>}
+  {listType&&<div className="backdrop" onMouseDown={e=>e.target===e.currentTarget&&setListType(null)}><section className="modal people-modal"><button className="close" onClick={()=>setListType(null)}>×</button><h2>{listType==="followers"?"Followers":"Following"}</h2>{listLoading?<div className="empty">Loading…</div>:people.length===0?<div className="empty">No {listType} yet.</div>:people.map(person=><button className="person-row" key={person.id} onClick={()=>{setListType(null);onNavigate(person.id);}}>{person.avatar_url?<img src={person.avatar_url} alt=""/>:<span className="person-initial">{(person.display_name||"F").slice(0,1).toUpperCase()}</span>}<span><b>{person.display_name}</b><small>@{person.username||"member"}</small></span></button>)}</section></div>}
  </main>;
 }
