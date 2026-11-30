@@ -109,3 +109,11 @@
 .poll-media video{max-width:100%}
 .poll-media-selected{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;padding:9px 11px;border:1px solid #a3e63555;border-radius:9px;color:#dce4d1;font-size:11px;overflow-wrap:anywhere}
 .modal input[type=file]{display:block;width:100%;margin-top:8px;padding:10px;background:#20232b;border:1px dashed #59614b;border-radius:10px;color:#cbd0d8;font-size:12px}
+
+/* Instagram-style add-media picker in poll composer */
+.poll-media-field{display:grid;gap:8px;margin:4px 0 2px}
+.poll-media-label{font-size:12px;color:#c7cbd2;font-weight:500}
+.poll-media-picker{display:inline-flex!important;align-items:center;justify-content:center;justify-self:start;gap:8px;margin:0!important;padding:11px 16px!important;border:1px solid #a3e63566!important;border-radius:10px!important;background:#242b1d!important;color:#c8f58b!important;font-size:12px!important;font-weight:700;cursor:pointer}
+.poll-media-picker:hover{background:#303b24!important;border-color:#a3e635!important}
+.poll-media-picker input[type=file]{display:none!important}
+.poll-media-field>small{font-size:10px;color:#858c98;line-height:1.5}
