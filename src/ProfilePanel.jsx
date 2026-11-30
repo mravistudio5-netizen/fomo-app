@@ -76,9 +76,6 @@ export default function ProfilePanel({session,onClose,onLogout,onViewProfile}){
      </div>
      {previewUrl&&<div className="profile-crop-controls"><div className="profile-crop-title"><b>Adjust your photo</b><small>Zoom and reposition your image</small></div><label>Zoom <input type="range" min="1" max="3" step=".05" value={cropZoom} onChange={e=>setCropZoom(Number(e.target.value))}/></label><label>Horizontal <input type="range" min="-1" max="1" step=".05" value={cropX} onChange={e=>setCropX(Number(e.target.value))}/></label><label>Vertical <input type="range" min="-1" max="1" step=".05" value={cropY} onChange={e=>setCropY(Number(e.target.value))}/></label><button type="button" className="textbtn" onClick={()=>{setFile(null);setCropZoom(1);setCropX(0);setCropY(0);}}>Cancel photo</button></div>}
     </div>}
-     <label className="avatar-upload">Change photo<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>setFile(e.target.files?.[0]||null)}/></label>
-     <span className="profile-hint">JPG, PNG or WebP · Max 2 MB</span>
-    </div>
     <label>Display name<input value={displayName} maxLength="40" onChange={e=>setDisplayName(e.target.value)} required/></label>
     <label>Username<input value={username} maxLength="20" onChange={e=>setUsername(e.target.value.replace(/[^a-zA-Z0-9_]/g,"").toLowerCase())} placeholder="yourname" required/><small>Unique · 3–20 letters, numbers or underscores</small></label>
     <label>Bio<textarea value={bio} maxLength="160" onChange={e=>setBio(e.target.value)} placeholder="Tell India a little about yourself…" /><small className="char-count">{bio.length}/160</small></label>
