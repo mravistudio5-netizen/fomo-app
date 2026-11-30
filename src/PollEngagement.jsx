@@ -48,12 +48,12 @@ export default function PollEngagement({pollId,session,onAuth,openRequest}){
  const roots=comments.filter(c=>!c.parent_comment_id);
  function commentRow(c,depth=0){
   const person=profiles[c.user_id]||{};
-  const handle=person.username||("user"+String(c.user_id||"").replace(/-/g,"").slice(0,8));
+  const handle=person.username||String(person.display_name||"user").toLowerCase().replace(/[^a-z0-9_]/g,"").slice(0,20)||("user"+String(c.user_id||"").replace(/-/g,"").slice(0,8));
   const children=comments.filter(r=>r.parent_comment_id===c.id);
   return <div id={"comment-"+c.id} className={depth?"eng-comment eng-reply":"eng-comment"} key={c.id} style={{"--reply-depth":Math.min(depth,5)}}>
-   <div className="eng-comment-main"><div className="eng-comment-author"><b>{person.display_name||"FOMO Member"}</b><span>@{handle}</span></div><p>{c.body}</p></div>
+   <div className="eng-comment-main"><div className="eng-comment-author"><b>{person.display_name||"FOMO Member"}</b><span className="eng-comment-handle">@{handle}</span></div><p>{c.body}</p></div>
    <div className="eng-comment-actions">
-    <button onClick={()=>{setReplyTo(replyTo===c.id?null:c.id);setReplyDraft(replyTo===c.id?"":("@"+handle+" "));}}>Reply</button>
+    <button type="button" className="eng-reply-action" onClick={()=>{setReplyTo(replyTo===c.id?null:c.id);setReplyDraft(replyTo===c.id?"":("@"+handle+" "));}}>Reply</button>
     {session?.user?.id===c.user_id&&<button onClick={()=>deleteComment(c.id)}>Delete</button>}
    </div>
    {replyTo===c.id&&<div className="eng-reply-form"><input value={replyDraft} maxLength={500} onChange={e=>setReplyDraft(e.target.value)} placeholder={"Reply to @"+handle+"…"} /><button disabled={busy||!replyDraft.trim()} onClick={()=>addComment(c.id)}>Send</button></div>}
