@@ -1,7 +1,7 @@
 import React,{useCallback,useEffect,useState} from "react";
 import {supabase} from "./supabase.js";
 
-export default function PollEngagement({pollId,session,onAuth}){
+export default function PollEngagement({pollId,session,onAuth,openRequest}){
  const [likes,setLikes]=useState(0),[commentCount,setCommentCount]=useState(0),[liked,setLiked]=useState(false);
  const [comments,setComments]=useState([]),[profiles,setProfiles]=useState({}),[expanded,setExpanded]=useState(false);
  const [draft,setDraft]=useState(""),[replyTo,setReplyTo]=useState(null),[replyDraft,setReplyDraft]=useState("");
@@ -20,6 +20,8 @@ export default function PollEngagement({pollId,session,onAuth}){
  },[pollId]);
  useEffect(()=>{loadCounts();},[loadCounts]);
  useEffect(()=>{if(expanded)loadComments();},[expanded,loadComments]);
+ useEffect(()=>{if(openRequest?.pollId===pollId)setExpanded(true);},[openRequest?.token,pollId]);
+ useEffect(()=>{if(!expanded||!openRequest?.commentId||openRequest.pollId!==pollId)return;const target=document.getElementById("comment-"+openRequest.commentId);if(target)target.scrollIntoView({behavior:"smooth",block:"center"});},[expanded,comments,openRequest?.token,pollId]);
  async function toggleLike(){
   if(!session){onAuth();return;}
   setBusy(true);setNotice("");
@@ -46,7 +48,7 @@ export default function PollEngagement({pollId,session,onAuth}){
  const roots=comments.filter(c=>!c.parent_comment_id);
  function commentRow(c,isReply=false){
   const person=profiles[c.user_id]||{};
-  return <div className={isReply?"eng-comment eng-reply":"eng-comment"} key={c.id}>
+  return <div id={"comment-"+c.id} className={isReply?"eng-comment eng-reply":"eng-comment"} key={c.id}>
    <div className="eng-comment-main"><b>{person.display_name||"FOMO Member"}</b><p>{c.body}</p></div>
    <div className="eng-comment-actions">
     {!isReply&&<button onClick={()=>{setReplyTo(replyTo===c.id?null:c.id);setReplyDraft("");}}>Reply</button>}
