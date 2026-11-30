@@ -139,3 +139,10 @@
 .shell{padding-bottom:112px}
 @media(max-width:700px){.fomo-dock{bottom:max(12px,env(safe-area-inset-bottom));padding:9px 13px 8px;border-radius:22px}.dock-create-core{width:58px;height:58px}.shell{padding-bottom:118px}}
 @media(prefers-reduced-motion:reduce){.dock-item,.dock-create,.dock-create-core{transition:none}}
+
+
+/* Bottom dock spacing and central action alignment refinement */
+.dock-create{margin-top:-25px;align-self:center}
+.dock-create small{display:none}
+.shell{padding-bottom:180px}
+@media(max-width:700px){.shell{padding-bottom:190px}.fomo-dock{bottom:max(14px,env(safe-area-inset-bottom))}}
