@@ -10,9 +10,9 @@ export default function ProfilePanel({session,onClose,onLogout,onViewProfile}){
  const [loading,setLoading]=useState(true);
  const [saving,setSaving]=useState(false);
  const [message,setMessage]=useState("");
- const [file,setFile]=useState(null);
+ const [file,setFile]=useState(null);\n const [previewUrl,setPreviewUrl]=useState("");\n const [cropZoom,setCropZoom]=useState(1);\n const [cropX,setCropX]=useState(0);\n const [cropY,setCropY]=useState(0);
 
- useEffect(()=>{loadProfile();},[session.user.id]);
+ useEffect(()=>{loadProfile();},[session.user.id]);\n useEffect(()=>{if(!file){setPreviewUrl("");return;}const reader=new FileReader();reader.onload=()=>setPreviewUrl(String(reader.result||""));reader.readAsDataURL(file);return()=>reader.abort();},[file]);
  async function loadProfile(){
   setLoading(true);
   const {data,error}=await supabase.from("profiles").select("display_name,username,bio,avatar_url").eq("id",session.user.id).single();
@@ -36,9 +36,18 @@ export default function ProfilePanel({session,onClose,onLogout,onViewProfile}){
   if(file){
    if(!["image/jpeg","image/png","image/webp"].includes(file.type)){setSaving(false);setMessage("Choose a JPG, PNG or WebP image.");return;}
    if(file.size>2*1024*1024){setSaving(false);setMessage("Profile photo must be 2 MB or smaller.");return;}
-   const ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";
-   const path=session.user.id+"/avatar-"+Date.now()+"."+ext;
-   const {error:uploadError}=await supabase.storage.from("avatars").upload(path,file,{upsert:true,contentType:file.type});
+   let croppedFile=file;
+   try{
+    const image=new Image();image.src=previewUrl;await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=reject;});
+    const side=Math.min(image.naturalWidth,image.naturalHeight)/cropZoom;
+    const sx=Math.max(0,Math.min(image.naturalWidth-side,(image.naturalWidth-side)/2+cropX*(image.naturalWidth-side)/2));
+    const sy=Math.max(0,Math.min(image.naturalHeight-side,(image.naturalHeight-side)/2+cropY*(image.naturalHeight-side)/2));
+    const canvas=document.createElement("canvas");canvas.width=512;canvas.height=512;
+    canvas.getContext("2d").drawImage(image,sx,sy,side,side,0,0,512,512);
+    croppedFile=await new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(new File([blob],"profile.jpg",{type:"image/jpeg"})):reject(new Error("Crop failed")),"image/jpeg",.9));
+   }catch{setSaving(false);setMessage("Could not crop this image. Please choose another photo.");return;}
+   const path=session.user.id+"/avatar-"+Date.now()+".jpg";
+   const {error:uploadError}=await supabase.storage.from("avatars").upload(path,croppedFile,{upsert:true,contentType:"image/jpeg"});
    if(uploadError){setSaving(false);setMessage(uploadError.message);return;}
    nextAvatar=supabase.storage.from("avatars").getPublicUrl(path).data.publicUrl;
   }
@@ -55,8 +64,13 @@ export default function ProfilePanel({session,onClose,onLogout,onViewProfile}){
    <button type="button" className="close" onClick={onClose}>×</button>
    <div className="eyebrow">YOUR FOMO IDENTITY</div><h2 id="profile-title">Your profile</h2>
    {loading?<div className="empty">Loading profile…</div>:<form onSubmit={saveProfile}>
-    <div className="profile-avatar-row">
-     {avatarUrl?<img className="profile-avatar" src={avatarUrl} alt="Profile"/>:<div className="profile-avatar profile-avatar-fallback">{initials}</div>}
+    <div className="profile-avatar-editor">
+     <div className="profile-avatar-row">
+      {previewUrl?<div className="profile-crop-preview"><img src={previewUrl} alt="Crop preview" style={{transform:`translate(${cropX*18}px,${cropY*18}px) scale(${cropZoom})`}}/></div>:avatarUrl?<img className="profile-avatar" src={avatarUrl} alt="Profile"/>:<div className="profile-avatar profile-avatar-fallback">{initials}</div>}
+      <div className="avatar-upload-wrap"><label className="avatar-upload"><span>＋</span> Choose photo<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>{setFile(e.target.files?.[0]||null);setCropZoom(1);setCropX(0);setCropY(0);}}/></label><span className="profile-hint">JPG, PNG or WebP · Max 2 MB</span></div>
+     </div>
+     {previewUrl&&<div className="profile-crop-controls"><div className="profile-crop-title"><b>Adjust your photo</b><small>Zoom and reposition your image</small></div><label>Zoom <input type="range" min="1" max="3" step=".05" value={cropZoom} onChange={e=>setCropZoom(Number(e.target.value))}/></label><label>Horizontal <input type="range" min="-1" max="1" step=".05" value={cropX} onChange={e=>setCropX(Number(e.target.value))}/></label><label>Vertical <input type="range" min="-1" max="1" step=".05" value={cropY} onChange={e=>setCropY(Number(e.target.value))}/></label><button type="button" className="textbtn" onClick={()=>{setFile(null);setCropZoom(1);setCropX(0);setCropY(0);}}>Cancel photo</button></div>}
+    </div>}
      <label className="avatar-upload">Change photo<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>setFile(e.target.files?.[0]||null)}/></label>
      <span className="profile-hint">JPG, PNG or WebP · Max 2 MB</span>
     </div>
