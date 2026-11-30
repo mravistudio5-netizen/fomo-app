@@ -30,12 +30,14 @@ export default function App(){
   const {data,error}=await supabase.from("polls").select("id,user_id,question,category,created_at,poll_options(id,label,position),votes(option_id)").eq("status","active").order("created_at",{ascending:false}).limit(50);
   if(error){setNotice("Database setup pending: "+error.message);return;}
   const {data:userData}=await supabase.auth.getUser();
+  const ownVotes = userData?.user ? await supabase.from("votes").select("poll_id,option_id").eq("user_id",userData.user.id) : {data:[]};
+  const ownVoteMap = new Map((ownVotes.data||[]).map(v=>[v.poll_id,v.option_id]));
   const mapped=(data||[]).map(p=>{
    const opts=[...(p.poll_options||[])].sort((x,y)=>x.position-y.position);
    const va=(p.votes||[]).filter(v=>v.option_id===opts[0]?.id).length;
    const vb=(p.votes||[]).filter(v=>v.option_id===opts[1]?.id).length;
-   const mine=(p.votes||[]).find(v=>v.user_id===userData?.user?.id);
-   return {id:p.id,question:p.question,category:p.category,a:opts[0]?.label||"Option A",b:opts[1]?.label||"Option B",optionA:opts[0]?.id,optionB:opts[1]?.id,votesA:va,votesB:vb,voted:mine?(mine.option_id===opts[0]?.id?"a":"b"):null,author:p.user_id===userData?.user?.id?"You":"FOMO Member"};
+   const mineOption=ownVoteMap.get(p.id);
+   return {id:p.id,question:p.question,category:p.category,a:opts[0]?.label||"Option A",b:opts[1]?.label||"Option B",optionA:opts[0]?.id,optionB:opts[1]?.id,votesA:va,votesB:vb,voted:mineOption?(mineOption===opts[0]?.id?"a":"b"):null,author:p.user_id===userData?.user?.id?"You":"FOMO Member"};
   });
   setPolls(mapped);
  }
