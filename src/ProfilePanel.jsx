@@ -1,7 +1,7 @@
 import React,{useEffect,useState} from "react";
 import {supabase} from "./supabase.js";
 
-export default function ProfilePanel({session,onClose,onLogout}){
+export default function ProfilePanel({session,onClose,onLogout,onViewProfile}){
  const [profile,setProfile]=useState(null);
  const [displayName,setDisplayName]=useState("");
  const [username,setUsername]=useState("");
@@ -66,7 +66,7 @@ export default function ProfilePanel({session,onClose,onLogout}){
     {message&&<div className="notice" role="status">{message}</div>}
     <button className="primary full" disabled={saving}>{saving?"Saving…":"Save profile"}</button>
    </form>}
-   <div className="profile-account"><span>{session.user.email}</span><button type="button" className="textbtn" onClick={onLogout}>Log out</button></div>
+   <div className="profile-account"><span>{session.user.email}</span><button type="button" className="textbtn" onClick={onLogout}>Log out</button></div><button type="button" className="textbtn" onClick={onViewProfile}>View public profile →</button>
   </section>
  </div>;
 }
