@@ -23,7 +23,7 @@ export default function App(){
  const [publicProfileId,setPublicProfileId]=useState(()=>window.location.hash.startsWith("#/u/")?window.location.hash.slice(4):null);
  const [session,setSession]=useState(null),[authOpen,setAuthOpen]=useState(false),[authMode,setAuthMode]=useState("login"),[profileOpen,setProfileOpen]=useState(false),[notificationsOpen,setNotificationsOpen]=useState(false),[unreadCount,setUnreadCount]=useState(0),[openCommentsRequest,setOpenCommentsRequest]=useState(null);
  const [showCreate,setShowCreate]=useState(false),[question,setQuestion]=useState(""),[a,setA]=useState(""),[b,setB]=useState(""),[pollCategory,setPollCategory]=useState("lifestyle"),[mediaFile,setMediaFile]=useState(null);
- const [email,setEmail]=useState(""),[password,setPassword]=useState(""),[busy,setBusy]=useState(false),[notice,setNotice]=useState(""),[pendingConfirmation,setPendingConfirmation]=useState(false);
+ const [email,setEmail]=useState(""),[password,setPassword]=useState(""),[busy,setBusy]=useState(false),[notice,setNotice]=useState(""),[pendingConfirmation,setPendingConfirmation]=useState(false),[emailOtp,setEmailOtp]=useState("");
 
  useEffect(()=>{
   if(!isSupabaseConfigured)return;
@@ -61,19 +61,30 @@ export default function App(){
  async function handleAuth(e){
   e.preventDefault();setBusy(true);
   const result=authMode==="signup"
-   ? await supabase.auth.signUp({email,password,options:{data:{display_name:email.split("@")[0]},emailRedirectTo:window.location.origin+"/"}})
+   ? await supabase.auth.signUp({email,password,options:{data:{display_name:email.split("@")[0]}}})
    : await supabase.auth.signInWithPassword({email,password});
   setBusy(false);
   if(result.error){flash(result.error.message);return;}
-  if(authMode==="signup"&&!result.data.session){setPendingConfirmation(true);flash("Account created. Check your email and confirm your address.");}
-  else {setAuthOpen(false);setEmail("");setPassword("");flash("You are signed in.");}
+  if(authMode==="signup"&&!result.data.session){setPendingConfirmation(true);setEmailOtp("");flash("Verification code sent. Check your email.");}
+  else{setAuthOpen(false);setEmail("");setPassword("");setPendingConfirmation(false);setEmailOtp("");flash("You are signed in.");}
+ }
+ async function verifyEmailOtp(e){
+  e.preventDefault();
+  if(!/^\\d{6}$/.test(emailOtp)){flash("Enter the 6-digit verification code.");return;}
+  setBusy(true);
+  const {data,error}=await supabase.auth.verifyOtp({email:email.trim(),token:emailOtp.trim(),type:"signup"});
+  setBusy(false);
+  if(error){flash(error.message);return;}
+  setPendingConfirmation(false);setEmailOtp("");setPassword("");setAuthMode("login");
+  if(data.session){setAuthOpen(false);setEmail("");flash("Email verified successfully. You are now logged in.");}
+  else flash("Email verified successfully. Please login.");
  }
  async function resendConfirmation(){
   if(!email){flash("Enter your email address first.");return;}
   setBusy(true);
-  const {error}=await supabase.auth.resend({type:"signup",email,options:{emailRedirectTo:window.location.origin+"/"}});
+  const {error}=await supabase.auth.resend({type:"signup",email:email.trim()});
   setBusy(false);
-  if(error)flash(error.message);else flash("A new confirmation email has been sent. Use the newest email link.");
+  if(error)flash(error.message);else{setEmailOtp("");flash("A new 6-digit verification code has been sent.");}
  }
  async function handleLogout(){const {error}=await supabase.auth.signOut();if(error)flash(error.message);else flash("Logged out.");}
  async function handleVote(poll,choice){
@@ -120,7 +131,7 @@ export default function App(){
  {notificationsOpen&&session&&<NotificationCenter session={session} onClose={()=>setNotificationsOpen(false)} onOpen={item=>{setNotificationsOpen(false);if(item.type==="follow"){setPublicProfileId(item.actorId);window.location.hash="/u/"+item.actorId;}else{setCategory("all");setOpenCommentsRequest(item.commentId?{pollId:item.pollId,commentId:item.commentId,token:Date.now()}:null);window.setTimeout(()=>{const el=document.getElementById("poll-"+item.pollId);el?.scrollIntoView({behavior:"smooth",block:"center"});},150);}}}/>}
  {profileOpen&&session&&<ProfilePanel session={session} onClose={()=>setProfileOpen(false)} onLogout={async()=>{await handleLogout();setProfileOpen(false);}} onViewProfile={()=>{setProfileOpen(false);setPublicProfileId(session.user.id);window.location.hash="/u/"+session.user.id;}}/>}
  {showCreate&&<div className="backdrop" onMouseDown={e=>e.target===e.currentTarget&&setShowCreate(false)}><form className="modal" onSubmit={handleCreate}><button type="button" className="close" onClick={()=>setShowCreate(false)}>×</button><div className="eyebrow">START A CONVERSATION</div><h2>{t.ask}</h2><label>{t.question}<textarea value={question} onChange={e=>setQuestion(e.target.value)} minLength="8" maxLength="180" required placeholder="e.g. Which design should we launch?"/></label><div className="two"><label>{t.A}<input value={a} onChange={e=>setA(e.target.value)} maxLength="80" required/></label><label>{t.B}<input value={b} onChange={e=>setB(e.target.value)} maxLength="80" required/></label></div><div className="poll-media-field"><span className="poll-media-label">Add to your poll (optional)</span><div className="poll-media-choices"><label className="poll-media-picker">▧ Take photo<input type="file" accept="image/*" capture="environment" onChange={handlePollMediaSelect}/></label><label className="poll-media-picker">◉ Record video<input type="file" accept="video/*" capture="environment" onChange={handlePollMediaSelect}/></label><label className="poll-media-picker poll-media-gallery">＋ Choose from gallery<input id="poll-media-input" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime" onChange={handlePollMediaSelect}/></label></div><small>Take a photo, record a video, or select existing media · Photo up to 8 MB · Video up to 50 MB</small>{mediaFile&&<div className="poll-media-selected">{mediaFile.name}<button type="button" className="textbtn" onClick={()=>{setMediaFile(null);document.querySelectorAll(".poll-media-field input[type=file]").forEach(el=>el.value="");}}>Remove</button></div>}</div><label>Category<select value={pollCategory} onChange={e=>setPollCategory(e.target.value)}>{cats.filter(c=>c!=="all").map(c=><option key={c} value={c}>{t[c]}</option>)}</select></label><button className="primary full" disabled={busy} type="submit">{busy?"Please wait…":t.publish}</button></form></div>}
- {authOpen&&<div className="backdrop" onMouseDown={e=>e.target===e.currentTarget&&setAuthOpen(false)}><form className="modal authmodal" onSubmit={handleAuth}><button type="button" className="close" onClick={()=>setAuthOpen(false)}>×</button><div className="eyebrow">JOIN THE COMMUNITY</div><h2>{authMode==="login"?t.login:t.signup}</h2><p>{t.authNote}</p><label>{t.email}<input type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} required/></label><label>{t.password}<input type="password" autoComplete={authMode==="login"?"current-password":"new-password"} minLength="8" value={password} onChange={e=>setPassword(e.target.value)} required/></label><button className="primary full" disabled={busy}>{busy?"Please wait…":authMode==="login"?t.login:t.signup}</button><button type="button" className="textbtn" onClick={()=>setAuthMode(authMode==="login"?"signup":"login")}>{authMode==="login"?"New here? Create an account":"Already have an account? Log in"}</button>{pendingConfirmation&&<button type="button" className="textbtn" disabled={busy} onClick={resendConfirmation}>Resend confirmation email</button>}</form></div>}
+ {authOpen&&<div className="backdrop" onMouseDown={e=>e.target===e.currentTarget&&setAuthOpen(false)}><form className="modal authmodal" onSubmit={pendingConfirmation?verifyEmailOtp:handleAuth}><button type="button" className="close" onClick={()=>setAuthOpen(false)}>×</button><div className="eyebrow">JOIN THE COMMUNITY</div>{pendingConfirmation?<><h2>Verify your email</h2><p>We sent a 6-digit verification code to <strong>{email}</strong>. Enter it below to verify your account.</p><label>6-digit OTP<input type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength="6" value={emailOtp} onChange={e=>setEmailOtp(e.target.value.replace(/\\D/g,"").slice(0,6))} required placeholder="Enter verification code"/></label><button className="primary full" disabled={busy||emailOtp.length!==6}>{busy?"Please wait…":"Verify email"}</button><button type="button" className="textbtn" disabled={busy} onClick={resendConfirmation}>Resend OTP</button></>:<><h2>{authMode==="login"?t.login:t.signup}</h2><p>{t.authNote}</p><label>{t.email}<input type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} required/></label><label>{t.password}<input type="password" autoComplete={authMode==="login"?"current-password":"new-password"} minLength="8" value={password} onChange={e=>setPassword(e.target.value)} required/></label><button className="primary full" disabled={busy}>{busy?"Please wait…":authMode==="login"?t.login:t.signup}</button><button type="button" className="textbtn" onClick={()=>setAuthMode(authMode==="login"?"signup":"login")}>{authMode==="login"?"New here? Create an account":"Already have an account? Log in"}</button></>}</form></div>}
  </div>;
 }
 function Poll({p,t,vote,openProfile,session,onAuth,openCommentsRequest}){const total=p.votesA+p.votesB,pa=total?Math.round(p.votesA/total*100):0,pb=100-pa,voted=!!p.voted;return <article className="card" id={"poll-"+p.id}><div className="meta"><span className="cat">{p.category}</span><button className="author-link" onClick={()=>p.userId&&openProfile(p.userId)}>by {p.author||"Community"}</button></div><h3>{p.question}</h3>{p.mediaUrl&&(p.mediaUrl.match(/\.(mp4|webm|mov)(\?|$)/i)?<video className="poll-media" src={p.mediaUrl} controls playsInline preload="metadata"/>:<img className="poll-media" src={p.mediaUrl} alt="Poll attachment" loading="lazy"/>)}<div className="options"><button disabled={voted} className={p.voted==="a"?"option selected":"option"} onClick={()=>vote(p,"a")}><span>{p.a}</span>{voted&&<b>{pa}%</b>}</button><button disabled={voted} className={p.voted==="b"?"option selected":"option"} onClick={()=>vote(p,"b")}><span>{p.b}</span>{voted&&<b>{pb}%</b>}</button></div><div className="track"><i style={{width:pa+"%"}}/></div><div className="foot"><span>{total.toLocaleString()} {t.votes}</span><span>{voted?t.voted:t.vote}</span></div><PollEngagement pollId={p.id} session={session} onAuth={onAuth} openRequest={openCommentsRequest}/></article>}
