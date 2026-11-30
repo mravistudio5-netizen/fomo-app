@@ -117,3 +117,7 @@
 .poll-media-picker:hover{background:#303b24!important;border-color:#a3e635!important}
 .poll-media-picker input[type=file]{display:none!important}
 .poll-media-field>small{font-size:10px;color:#858c98;line-height:1.5}
+
+.poll-media-choices{display:flex;flex-wrap:wrap;gap:8px}
+.poll-media-choices .poll-media-picker{flex:1 1 135px;min-width:0}
+.poll-media-picker input[type=file]{display:none!important}
