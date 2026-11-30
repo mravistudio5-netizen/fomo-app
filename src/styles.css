@@ -84,3 +84,10 @@
 .notification-copy b{font-size:12px;font-weight:600}
 .notification-copy small{font-size:10px;color:#9298a3}
 .notification-item>i{width:8px;height:8px;border-radius:50%;background:#a3e635;flex:none}
+
+.eng-comment{margin-left:calc(min(var(--reply-depth,0),5)*10px)}
+.eng-comment-author{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap}
+.eng-comment-author span{font-size:10px;color:#a3e635;opacity:.9}
+.eng-reply{border-left:2px solid #a3e63555;border-radius:0 8px 8px 0}
+.eng-comment .eng-comment{margin-top:8px}
+.eng-comment-actions button{color:#a3e635}
