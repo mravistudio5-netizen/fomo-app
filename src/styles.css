@@ -5,3 +5,14 @@
 .authmodal>p{color:#a5a8b0;font-size:13px;line-height:1.6}
 .modal select{width:100%;background:#111318;border:1px solid #3c414c;border-radius:10px;color:#fff;padding:12px}
 .primary:disabled{opacity:.6;cursor:wait}
+
+.profile-modal{max-height:90vh;overflow:auto}
+.profile-avatar-row{display:flex;align-items:center;gap:13px;margin:4px 0 20px;flex-wrap:wrap}
+.profile-avatar{width:68px;height:68px;border-radius:50%;object-fit:cover;border:2px solid #a3e635}
+.profile-avatar-fallback{display:grid;place-items:center;background:#a3e635;color:#111318;font-size:25px;font-weight:800}
+.avatar-upload{display:inline-flex!important;align-items:center;justify-content:center;background:#292d36;border:1px solid #414752;border-radius:10px;padding:10px 13px;color:#e8e9ec!important;cursor:pointer!important;margin:0!important}
+.avatar-upload input{display:none}
+.profile-hint,.modal label small{font-size:10px;color:#858c98}
+.modal label .char-count{text-align:right}
+.profile-account{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid #ffffff18;margin-top:20px;padding-top:12px;color:#858c98;font-size:11px;overflow-wrap:anywhere}
+.profile-account .textbtn{margin:0}
