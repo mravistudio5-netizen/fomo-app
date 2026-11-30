@@ -191,3 +191,65 @@ $$;
 
 revoke all on function public.create_poll(text,text,text,text,text) from public;
 grant execute on function public.create_poll(text,text,text,text,text) to authenticated;
+
+
+-- Security hardening: do not expose individual voter IDs through the public API.
+drop policy if exists "votes public read" on public.votes;
+revoke select on public.votes from anon, authenticated;
+
+create or replace function public.get_poll_feed()
+returns table (
+  id uuid,
+  user_id uuid,
+  question text,
+  category text,
+  created_at timestamptz,
+  option_a_id uuid,
+  option_a_label text,
+  option_b_id uuid,
+  option_b_label text,
+  votes_a bigint,
+  votes_b bigint,
+  my_option_id uuid
+)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select
+    p.id,
+    p.user_id,
+    p.question,
+    p.category,
+    p.created_at,
+    oa.id,
+    oa.label,
+    ob.id,
+    ob.label,
+    coalesce(stats.votes_a, 0)::bigint,
+    coalesce(stats.votes_b, 0)::bigint,
+    mine.option_id
+  from public.polls p
+  join public.poll_options oa on oa.poll_id = p.id and oa.position = 1
+  join public.poll_options ob on ob.poll_id = p.id and ob.position = 2
+  left join lateral (
+    select
+      count(*) filter (where v.option_id = oa.id) as votes_a,
+      count(*) filter (where v.option_id = ob.id) as votes_b
+    from public.votes v
+    where v.poll_id = p.id
+  ) stats on true
+  left join lateral (
+    select v.option_id
+    from public.votes v
+    where v.poll_id = p.id and v.user_id = auth.uid()
+    limit 1
+  ) mine on true
+  where p.status = 'active'
+  order by p.created_at desc
+  limit 50;
+$$;
+
+revoke all on function public.get_poll_feed() from public;
+grant execute on function public.get_poll_feed() to anon, authenticated;
