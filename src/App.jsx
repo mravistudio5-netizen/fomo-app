@@ -17,10 +17,13 @@ export default function App(){
  const [polls,setPolls]=useState(()=>getPolls(seed)),[category,setCategory]=useState("all");
  const [session,setSession]=useState(null),[authOpen,setAuthOpen]=useState(false),[authMode,setAuthMode]=useState("login");
  const [showCreate,setShowCreate]=useState(false),[question,setQuestion]=useState(""),[a,setA]=useState(""),[b,setB]=useState(""),[pollCategory,setPollCategory]=useState("lifestyle");
- const [email,setEmail]=useState(""),[password,setPassword]=useState(""),[busy,setBusy]=useState(false),[notice,setNotice]=useState("");
+ const [email,setEmail]=useState(""),[password,setPassword]=useState(""),[busy,setBusy]=useState(false),[notice,setNotice]=useState(""),[pendingConfirmation,setPendingConfirmation]=useState(false);
 
  useEffect(()=>{
   if(!isSupabaseConfigured)return;
+  const hashParams=new URLSearchParams(window.location.hash.replace(/^#/,""));
+  const authError=hashParams.get("error_description");
+  if(authError){setNotice(authError.replace(/\+/g," "));window.history.replaceState({},document.title,window.location.pathname+window.location.search);}
   supabase.auth.getSession().then(({data})=>setSession(data.session));
   const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,s)=>setSession(s));
   return ()=>subscription.unsubscribe();
@@ -45,12 +48,19 @@ export default function App(){
  async function handleAuth(e){
   e.preventDefault();setBusy(true);
   const result=authMode==="signup"
-   ? await supabase.auth.signUp({email,password,options:{data:{display_name:email.split("@")[0]}}})
+   ? await supabase.auth.signUp({email,password,options:{data:{display_name:email.split("@")[0]},emailRedirectTo:window.location.origin+"/"}})
    : await supabase.auth.signInWithPassword({email,password});
   setBusy(false);
   if(result.error){flash(result.error.message);return;}
-  if(authMode==="signup"&&!result.data.session)flash("Account created. Check your email to confirm, then log in.");
+  if(authMode==="signup"&&!result.data.session){setPendingConfirmation(true);flash("Account created. Check your email and confirm your address.");}
   else {setAuthOpen(false);setEmail("");setPassword("");flash("You are signed in.");}
+ }
+ async function resendConfirmation(){
+  if(!email){flash("Enter your email address first.");return;}
+  setBusy(true);
+  const {error}=await supabase.auth.resend({type:"signup",email,options:{emailRedirectTo:window.location.origin+"/"}});
+  setBusy(false);
+  if(error)flash(error.message);else flash("A new confirmation email has been sent. Use the newest email link.");
  }
  async function handleLogout(){const {error}=await supabase.auth.signOut();if(error)flash(error.message);else flash("Logged out.");}
  async function handleVote(poll,choice){
@@ -79,7 +89,7 @@ export default function App(){
  {!isSupabaseConfigured&&<p className="demo">{t.demo}</p>}</main>
  <footer><b>FOMO<span>.</span></b><span>Built for opinions, not outrage.</span><span>© 2026 FOMO Concept</span></footer>
  {showCreate&&<div className="backdrop" onMouseDown={e=>e.target===e.currentTarget&&setShowCreate(false)}><form className="modal" onSubmit={handleCreate}><button type="button" className="close" onClick={()=>setShowCreate(false)}>×</button><div className="eyebrow">START A CONVERSATION</div><h2>{t.ask}</h2><label>{t.question}<textarea value={question} onChange={e=>setQuestion(e.target.value)} minLength="8" maxLength="180" required placeholder="e.g. Which design should we launch?"/></label><div className="two"><label>{t.A}<input value={a} onChange={e=>setA(e.target.value)} maxLength="80" required/></label><label>{t.B}<input value={b} onChange={e=>setB(e.target.value)} maxLength="80" required/></label></div><label>Category<select value={pollCategory} onChange={e=>setPollCategory(e.target.value)}>{cats.filter(c=>c!=="all").map(c=><option key={c} value={c}>{t[c]}</option>)}</select></label><button className="primary full" disabled={busy} type="submit">{busy?"Please wait…":t.publish}</button></form></div>}
- {authOpen&&<div className="backdrop" onMouseDown={e=>e.target===e.currentTarget&&setAuthOpen(false)}><form className="modal authmodal" onSubmit={handleAuth}><button type="button" className="close" onClick={()=>setAuthOpen(false)}>×</button><div className="eyebrow">JOIN THE COMMUNITY</div><h2>{authMode==="login"?t.login:t.signup}</h2><p>{t.authNote}</p><label>{t.email}<input type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} required/></label><label>{t.password}<input type="password" autoComplete={authMode==="login"?"current-password":"new-password"} minLength="8" value={password} onChange={e=>setPassword(e.target.value)} required/></label><button className="primary full" disabled={busy}>{busy?"Please wait…":authMode==="login"?t.login:t.signup}</button><button type="button" className="textbtn" onClick={()=>setAuthMode(authMode==="login"?"signup":"login")}>{authMode==="login"?"New here? Create an account":"Already have an account? Log in"}</button></form></div>}
+ {authOpen&&<div className="backdrop" onMouseDown={e=>e.target===e.currentTarget&&setAuthOpen(false)}><form className="modal authmodal" onSubmit={handleAuth}><button type="button" className="close" onClick={()=>setAuthOpen(false)}>×</button><div className="eyebrow">JOIN THE COMMUNITY</div><h2>{authMode==="login"?t.login:t.signup}</h2><p>{t.authNote}</p><label>{t.email}<input type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} required/></label><label>{t.password}<input type="password" autoComplete={authMode==="login"?"current-password":"new-password"} minLength="8" value={password} onChange={e=>setPassword(e.target.value)} required/></label><button className="primary full" disabled={busy}>{busy?"Please wait…":authMode==="login"?t.login:t.signup}</button><button type="button" className="textbtn" onClick={()=>setAuthMode(authMode==="login"?"signup":"login")}>{authMode==="login"?"New here? Create an account":"Already have an account? Log in"}</button>{pendingConfirmation&&<button type="button" className="textbtn" disabled={busy} onClick={resendConfirmation}>Resend confirmation email</button>}</form></div>}
  </div>;
 }
 function Poll({p,t,vote}){const total=p.votesA+p.votesB,pa=total?Math.round(p.votesA/total*100):0,pb=100-pa,voted=!!p.voted;return <article className="card"><div className="meta"><span className="cat">{p.category}</span><span>by {p.author||"Community"}</span></div><h3>{p.question}</h3><div className="options"><button disabled={voted} className={p.voted==="a"?"option selected":"option"} onClick={()=>vote(p,"a")}><span>{p.a}</span>{voted&&<b>{pa}%</b>}</button><button disabled={voted} className={p.voted==="b"?"option selected":"option"} onClick={()=>vote(p,"b")}><span>{p.b}</span>{voted&&<b>{pb}%</b>}</button></div><div className="track"><i style={{width:pa+"%"}}/></div><div className="foot"><span>{total.toLocaleString()} {t.votes}</span><span>{voted?t.voted:t.vote}</span></div></article>}
