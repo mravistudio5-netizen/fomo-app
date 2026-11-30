@@ -3,7 +3,7 @@ import {supabase} from "./supabase.js";
 
 export default function PollEngagement({pollId,session,onAuth,openRequest}){
  const [likes,setLikes]=useState(0),[commentCount,setCommentCount]=useState(0),[liked,setLiked]=useState(false);
- const [comments,setComments]=useState([]),[profiles,setProfiles]=useState({}),[expanded,setExpanded]=useState(false);
+ const [comments,setComments]=useState([]),[profiles,setProfiles]=useState({}),[commentLikes,setCommentLikes]=useState({}),[likingId,setLikingId]=useState(null),[expanded,setExpanded]=useState(false);
  const [draft,setDraft]=useState(""),[replyTo,setReplyTo]=useState(null),[replyDraft,setReplyDraft]=useState("");
  const [busy,setBusy]=useState(false),[notice,setNotice]=useState("");
  const loadCounts=useCallback(async()=>{
@@ -17,6 +17,9 @@ export default function PollEngagement({pollId,session,onAuth,openRequest}){
   const {data:people}=ids.length?await supabase.from("profiles").select("id,display_name,username,avatar_url").in("id",ids):{data:[]};
   const map={};(people||[]).forEach(p=>map[p.id]=p);
   setProfiles(map);setComments(data||[]);
+  const {data:stats}=await supabase.rpc("get_comment_like_stats",{p_poll_id:pollId});
+  const likeMap={};(stats||[]).forEach(x=>likeMap[x.comment_id]={count:Number(x.likes_count||0),liked:!!x.my_liked});
+  setCommentLikes(likeMap);
  },[pollId]);
  useEffect(()=>{loadCounts();},[loadCounts]);
  useEffect(()=>{if(expanded)loadComments();},[expanded,loadComments]);
@@ -40,6 +43,18 @@ export default function PollEngagement({pollId,session,onAuth,openRequest}){
   setBusy(false);if(error){setNotice(error.message);return;}
   if(parentId){setReplyDraft("");setReplyTo(null);}else setDraft("");
   await Promise.all([loadComments(),loadCounts()]);
+ }
+ async function toggleCommentLike(commentId){
+  if(!session){onAuth();return;}
+  if(likingId)return;
+  const current=commentLikes[commentId]||{count:0,liked:false};
+  setLikingId(commentId);setNotice("");
+  const result=current.liked
+   ?await supabase.from("comment_likes").delete().eq("comment_id",commentId).eq("user_id",session.user.id)
+   :await supabase.from("comment_likes").insert({comment_id:commentId,user_id:session.user.id});
+  setLikingId(null);
+  if(result.error){setNotice(result.error.message);return;}
+  setCommentLikes(prev=>({...prev,[commentId]:{count:Math.max(0,current.count+(current.liked?-1:1)),liked:!current.liked}}));
  }
  async function deleteComment(id){
   const {error}=await supabase.from("comments").delete().eq("id",id).eq("user_id",session?.user?.id);
