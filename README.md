@@ -1,24 +1,19 @@
 # FOMO — Social Decision App
-A mobile-first React + Vite prototype for A/B community polls.
 
-## Current state
-- Responsive dark UI
-- English, Hindi and Marathi interface strings
-- Poll feed, category filter, create-poll dialog, one vote per poll in browser
-- Browser-only localStorage persistence
-- No production authentication, remote database, uploads, comments, admin moderation or server-side voting yet
+React + Vite social decision platform prototype.
 
-## Run
-`npm install`
-`npm run dev`
+## Supabase setup
+1. Open the Supabase project SQL Editor.
+2. Run the complete SQL in `supabase/schema.sql`.
+3. In Cloudflare Worker settings, add build-time environment variables:
+   - `VITE_SUPABASE_URL` = your project URL
+   - `VITE_SUPABASE_ANON_KEY` = your Supabase publishable key
+4. Trigger a new deployment.
 
-## Build
-`npm run build`
+The publishable/anon key is intended for browser use. Never use a Supabase secret or service_role key in frontend code.
 
-## Deploy on Cloudflare Pages
-- Framework preset: Vite
-- Build command: `npm run build`
-- Build output directory: `dist`
-- Root directory: `/`
-
-This is a preview, not ready for public production use. Demo vote counts are illustrative, and current votes are local to one browser. Add Supabase Auth, secure server-side vote validation, RLS, rate limiting, reporting and moderation before a public launch.
+## Current feature status
+- Existing demo frontend: poll cards, category filters, create-poll preview, browser-only demo votes.
+- Supabase client and secure database schema are added in this version.
+- The UI is not yet wired to Supabase auth/database; that is the next code milestone.
+- Run SQL before enabling the database-backed client.
