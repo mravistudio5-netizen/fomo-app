@@ -27,18 +27,17 @@ export default function App(){
  },[]);
  useEffect(()=>{if(isSupabaseConfigured)loadRemotePolls();},[]);
  async function loadRemotePolls(){
-  const {data,error}=await supabase.from("polls").select("id,user_id,question,category,created_at,poll_options(id,label,position),votes(option_id)").eq("status","active").order("created_at",{ascending:false}).limit(50);
+  const {data,error}=await supabase.rpc("get_poll_feed");
   if(error){setNotice("Database setup pending: "+error.message);return;}
   const {data:userData}=await supabase.auth.getUser();
-  const ownVotes = userData?.user ? await supabase.from("votes").select("poll_id,option_id").eq("user_id",userData.user.id) : {data:[]};
-  const ownVoteMap = new Map((ownVotes.data||[]).map(v=>[v.poll_id,v.option_id]));
-  const mapped=(data||[]).map(p=>{
-   const opts=[...(p.poll_options||[])].sort((x,y)=>x.position-y.position);
-   const va=(p.votes||[]).filter(v=>v.option_id===opts[0]?.id).length;
-   const vb=(p.votes||[]).filter(v=>v.option_id===opts[1]?.id).length;
-   const mineOption=ownVoteMap.get(p.id);
-   return {id:p.id,question:p.question,category:p.category,a:opts[0]?.label||"Option A",b:opts[1]?.label||"Option B",optionA:opts[0]?.id,optionB:opts[1]?.id,votesA:va,votesB:vb,voted:mineOption?(mineOption===opts[0]?.id?"a":"b"):null,author:p.user_id===userData?.user?.id?"You":"FOMO Member"};
-  });
+  const mapped=(data||[]).map(p=>({
+   id:p.id,question:p.question,category:p.category,
+   a:p.option_a_label,b:p.option_b_label,
+   optionA:p.option_a_id,optionB:p.option_b_id,
+   votesA:Number(p.votes_a||0),votesB:Number(p.votes_b||0),
+   voted:p.my_option_id?(p.my_option_id===p.option_a_id?"a":"b"):null,
+   author:p.user_id===userData?.user?.id?"You":"FOMO Member"
+  }));
   setPolls(mapped);
  }
  const visible=useMemo(()=>category==="all"?polls:polls.filter(p=>p.category===category),[polls,category]);
