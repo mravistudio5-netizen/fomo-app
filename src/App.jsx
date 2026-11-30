@@ -18,7 +18,7 @@ export default function App(){
  const [lang,setLang]=useState("en"),t=strings[lang];
  const [polls,setPolls]=useState(()=>isSupabaseConfigured?[]:getPolls(seed)),[category,setCategory]=useState("all");
  const [feedLoading,setFeedLoading]=useState(isSupabaseConfigured);
- const [publicProfileId,setPublicProfileId]=useState(null);
+ const [publicProfileId,setPublicProfileId]=useState(()=>window.location.hash.startsWith("#/u/")?window.location.hash.slice(4):null);
  const [session,setSession]=useState(null),[authOpen,setAuthOpen]=useState(false),[authMode,setAuthMode]=useState("login"),[profileOpen,setProfileOpen]=useState(false);
  const [showCreate,setShowCreate]=useState(false),[question,setQuestion]=useState(""),[a,setA]=useState(""),[b,setB]=useState(""),[pollCategory,setPollCategory]=useState("lifestyle");
  const [email,setEmail]=useState(""),[password,setPassword]=useState(""),[busy,setBusy]=useState(false),[notice,setNotice]=useState(""),[pendingConfirmation,setPendingConfirmation]=useState(false);
@@ -39,13 +39,16 @@ export default function App(){
    const {data,error}=await supabase.rpc("get_poll_feed");
    if(error){setNotice("Could not load polls: "+error.message);return;}
    const {data:userData}=await supabase.auth.getUser();
+   const userIds=[...new Set((data||[]).map(p=>p.user_id))];
+   const {data:authors}=userIds.length?await supabase.from("profiles").select("id,display_name").in("id",userIds):{data:[]};
+   const authorNames=new Map((authors||[]).map(profile=>[profile.id,profile.display_name]));
    const mapped=(data||[]).map(p=>({
     id:p.id,userId:p.user_id,question:p.question,category:p.category,
     a:p.option_a_label,b:p.option_b_label,
     optionA:p.option_a_id,optionB:p.option_b_id,
     votesA:Number(p.votes_a||0),votesB:Number(p.votes_b||0),
     voted:p.my_option_id?(p.my_option_id===p.option_a_id?"a":"b"):null,
-    author:p.user_id===userData?.user?.id?"You":"FOMO Member"
+    author:p.user_id===userData?.user?.id?"You":(authorNames.get(p.user_id)||"FOMO Member")
    }));
    setPolls(mapped);
   }finally{setFeedLoading(false);}
@@ -92,10 +95,10 @@ export default function App(){
  <main><section className="hero"><div className="eyebrow"><i/> INDIA'S COMMUNITY DECISION SPACE</div><h1>{t.tag.split(".")[0]}<br/><em>{lang==="en"?"Everyone's Verdict.":t.tag.split(".").slice(1).join(".").trim()}</em></h1><p>Ask a question. Cast your vote. Discover what people across India think.</p><button className="primary" onClick={()=>setShowCreate(true)}>＋ {t.create}</button></section>
  <section className="section-head"><div><div className="eyebrow">COMMUNITY PULSE</div><h2>{t.trending}</h2></div><span className="pill">{isSupabaseConfigured?"Live database":"Preview"}</span></section>
  <nav className="chips">{cats.map(c=><button key={c} className={category===c?"chip active":"chip"} onClick={()=>setCategory(c)}>{t[c]||c}</button>)}</nav>
- {notice&&<div className="notice" role="status">{notice}</div>}<div className="poll-list">{feedLoading?<div className="empty">Loading community polls…</div>:visible.length===0&&<div className="empty">{t.empty}</div>}{visible.map(p=><Poll key={p.id} p={p} t={t} vote={handleVote} openProfile={setPublicProfileId}/>)}</div>
+ {notice&&<div className="notice" role="status">{notice}</div>}<div className="poll-list">{feedLoading?<div className="empty">Loading community polls…</div>:visible.length===0&&<div className="empty">{t.empty}</div>}{visible.map(p=><Poll key={p.id} p={p} t={t} vote={handleVote} openProfile={id=>{setPublicProfileId(id);window.location.hash="/u/"+id;}}/>)}</div>
  {!isSupabaseConfigured&&<p className="demo">{t.demo}</p>}</main>
  <footer><b>FOMO<span>.</span></b><span>Built for opinions, not outrage.</span><span>© 2026 FOMO Concept</span></footer>
- {publicProfileId&&<PublicProfile userId={publicProfileId} session={session} onClose={()=>setPublicProfileId(null)} onAuth={()=>{setPublicProfileId(null);setAuthMode("login");setAuthOpen(true);}}/>}
+ {publicProfileId&&<PublicProfile userId={publicProfileId} session={session} onClose={()=>{setPublicProfileId(null);if(window.location.hash.startsWith("#/u/"))window.location.hash="";}} onAuth={()=>{setPublicProfileId(null);setAuthMode("login");setAuthOpen(true);}}/>}
  {profileOpen&&session&&<ProfilePanel session={session} onClose={()=>setProfileOpen(false)} onLogout={async()=>{await handleLogout();setProfileOpen(false);}}/>}
  {showCreate&&<div className="backdrop" onMouseDown={e=>e.target===e.currentTarget&&setShowCreate(false)}><form className="modal" onSubmit={handleCreate}><button type="button" className="close" onClick={()=>setShowCreate(false)}>×</button><div className="eyebrow">START A CONVERSATION</div><h2>{t.ask}</h2><label>{t.question}<textarea value={question} onChange={e=>setQuestion(e.target.value)} minLength="8" maxLength="180" required placeholder="e.g. Which design should we launch?"/></label><div className="two"><label>{t.A}<input value={a} onChange={e=>setA(e.target.value)} maxLength="80" required/></label><label>{t.B}<input value={b} onChange={e=>setB(e.target.value)} maxLength="80" required/></label></div><label>Category<select value={pollCategory} onChange={e=>setPollCategory(e.target.value)}>{cats.filter(c=>c!=="all").map(c=><option key={c} value={c}>{t[c]}</option>)}</select></label><button className="primary full" disabled={busy} type="submit">{busy?"Please wait…":t.publish}</button></form></div>}
  {authOpen&&<div className="backdrop" onMouseDown={e=>e.target===e.currentTarget&&setAuthOpen(false)}><form className="modal authmodal" onSubmit={handleAuth}><button type="button" className="close" onClick={()=>setAuthOpen(false)}>×</button><div className="eyebrow">JOIN THE COMMUNITY</div><h2>{authMode==="login"?t.login:t.signup}</h2><p>{t.authNote}</p><label>{t.email}<input type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} required/></label><label>{t.password}<input type="password" autoComplete={authMode==="login"?"current-password":"new-password"} minLength="8" value={password} onChange={e=>setPassword(e.target.value)} required/></label><button className="primary full" disabled={busy}>{busy?"Please wait…":authMode==="login"?t.login:t.signup}</button><button type="button" className="textbtn" onClick={()=>setAuthMode(authMode==="login"?"signup":"login")}>{authMode==="login"?"New here? Create an account":"Already have an account? Log in"}</button>{pendingConfirmation&&<button type="button" className="textbtn" disabled={busy} onClick={resendConfirmation}>Resend confirmation email</button>}</form></div>}
